@@ -263,7 +263,7 @@ arpeio/fasttransfer:latest \
 The Docker image declares several volumes to organize data and configuration:
 
 ```dockerfile
-VOLUME ["/config", "/data", "/work", "/logs"]
+VOLUME ["/config", "/data", "/work", "/logs", "/index"]
 ```
 
 ### Volume configuration and access modes
@@ -274,6 +274,23 @@ VOLUME ["/config", "/data", "/work", "/logs"]
 | `/data`     | Input/output data directory for file-based operations               | **Read-many/Write-many**  | Stores imported or exported data files          |
 | `/work`     | Temporary working directory (container `WORKDIR`)                   | **Read-many/Write-many**  | Used internally for temporary processing        |
 | `/logs`     | Log output directory (per-run or aggregated logs)                   | **Read-many/Write-many**  | Stores runtime and execution logs               |
+| `/index`    | Index of the backups read by backup sources                         | **Read-many/Write-many**  | Lets the next transfers from the same backup open fast |
+
+### Backup index (`/index`)
+
+With a backup source, the first transfer from a backup reads its structure, which can take minutes on a large compressed backup. FastTransfer keeps the result in a small index file so that the next transfers from the same backup open fast.
+
+The image sets `FASTTRANSFER_INDEX_DIR=/index`, a volume owned by the `fasttransfer` user (UID 10001): no `chown` is needed. Mount a persistent volume there to keep the indexes between containers:
+
+```bash
+docker run --rm \
+  -v fasttransfer-index:/index \
+  -v /path/to/backups:/data:ro \
+  arpeio/fasttransfer:latest \
+  ...
+```
+
+To use another directory, override the variable (`-e FASTTRANSFER_INDEX_DIR=/other/dir`). With a bind mount, the host directory must be writable by UID 10001.
 
 ## Configuring FastTransfer Logging with Custom Settings
 
