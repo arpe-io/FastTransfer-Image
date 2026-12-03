@@ -27,8 +27,12 @@ RUN set -eux; \
 
 # Useful directories
 WORKDIR /work
-RUN mkdir -p /config /data /logs \
- && chown -R ${USER}:${USER} /config /data /work /logs
+RUN mkdir -p /config /data /logs /index \
+ && chown -R ${USER}:${USER} /config /data /work /logs /index
+
+# Index of the backups opened by backup sources.
+# /index is a volume owned by the non-root user: mount it to keep the indexes between runs.
+ENV FASTTRANSFER_INDEX_DIR=/index
 
 # Copy the FastTransfer Linux x64 binary (downloaded by CI at repo root)
 COPY --chown=${USER}:${USER} FastTransfer /usr/local/bin/FastTransfer
@@ -44,7 +48,7 @@ LABEL org.opencontainers.image.title="FastTransfer (CLI) - Runtime Docker Image"
       org.opencontainers.image.source="https://github.com/aetperf/FastTransfer-Image" \
       org.opencontainers.image.licenses="Proprietary"
 
-VOLUME ["/config", "/data", "/work", "/logs"]
+VOLUME ["/config", "/data", "/work", "/logs", "/index"]
 
 USER ${USER}
 ENTRYPOINT ["/usr/local/bin/FastTransfer"]
